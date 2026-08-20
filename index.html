@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEGAS+ | Revenda</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f5f7;color:#171717}
+.app{max-width:430px;margin:auto;min-height:100vh;padding-bottom:90px}
+header{background:linear-gradient(135deg,#d7192e,#f13a4d);color:white;padding:28px 20px;border-radius:0 0 28px 28px}
+.logo{font-size:27px;font-weight:900}
+.sub{opacity:.9;margin-top:5px;font-size:13px}
+main{padding:20px}
+.wallet{background:#ffffff20;border:1px solid #ffffff30;border-radius:17px;padding:15px;margin-top:18px}
+.wallet span{font-size:12px;opacity:.9}.wallet strong{display:block;font-size:26px;margin:5px 0 12px}
+.wallet button{border:0;background:white;color:#d7192e;padding:10px 13px;border-radius:11px;font-weight:800}
+.methods{display:flex;gap:10px;margin:8px 0 14px}
+.method{flex:1;padding:12px;border:1px solid #ddd;background:#fff;border-radius:11px;font-weight:bold}
+.method.active{border:2px solid #d7192e;color:#d7192e}
+.note{font-size:11px;color:#777;line-height:1.4;margin-top:12px}
+.history{margin-bottom:20px}.history-row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #eee;font-size:13px}
+.history-row:last-child{border-bottom:0}.credit{color:#16853b;font-weight:bold}.debit{color:#d7192e;font-weight:bold}.empty{color:#888;font-size:13px}
+h2{font-size:21px;margin:5px 0 15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.card{background:white;border-radius:18px;padding:17px;box-shadow:0 4px 15px #0000000d}
+.card h3{font-size:28px;margin:0 0 5px}
+.card p{color:#777;font-size:13px;margin:0}
+.price{font-size:20px;font-weight:800;margin-top:14px}
+.buy{width:100%;margin-top:13px;padding:12px;border:0;border-radius:12px;background:#d7192e;color:white;font-weight:bold;font-size:14px}
+.buy:active{transform:scale(.98)}
+.info{background:white;border-radius:18px;padding:17px;margin-top:20px}
+.info strong{display:block;margin-bottom:5px}
+.info p{font-size:13px;color:#666;line-height:1.5;margin:0}
+.modal{display:none;position:fixed;inset:0;background:#0008;align-items:flex-end;z-index:10}
+.modal.show{display:flex}
+.sheet{background:white;width:100%;max-width:430px;margin:auto;border-radius:25px 25px 0 0;padding:22px}
+.sheet h2{margin-top:0}
+.close{float:right;border:0;background:#eee;border-radius:50%;width:32px;height:32px}
+input{width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;font-size:16px;margin:8px 0 12px}
+.confirm{width:100%;border:0;border-radius:13px;padding:14px;background:#d7192e;color:white;font-weight:bold}
+.summary{background:#f5f5f5;padding:13px;border-radius:12px;margin:12px 0;font-size:14px}
+.toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-100px);background:#171717;color:white;padding:13px 17px;border-radius:12px;transition:.3s;z-index:20;font-size:13px}
+.toast.show{transform:translate(-50%,0)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);height:68px;background:white;border-top:1px solid #ddd;display:flex;justify-content:center;align-items:center}
+nav small{color:#777}
+
+.login-screen{position:fixed;inset:0;background:linear-gradient(145deg,#d7192e,#f13a4d);z-index:100;display:flex;align-items:center;justify-content:center;padding:22px}
+.login-card{width:min(390px,100%);background:#fff;border-radius:25px;padding:28px 22px;box-shadow:0 15px 40px #0004}
+.login-logo{text-align:center;font-size:30px;font-weight:900;color:#d7192e}
+.login-sub{text-align:center;color:#777;font-size:13px;margin:7px 0 25px}
+.login-card label{font-size:13px;font-weight:bold}
+.login-btn{width:100%;padding:14px;border:0;border-radius:13px;background:#d7192e;color:#fff;font-weight:800;font-size:15px;margin-top:4px}
+.login-link{display:block;text-align:center;margin-top:15px;color:#d7192e;background:none;border:0;width:100%;font-size:13px}
+.password-wrap{position:relative}.password-wrap input{padding-right:48px}
+.show-pass{position:absolute;right:8px;top:8px;border:0;background:#eee;border-radius:9px;padding:8px;cursor:pointer}
+.login-error{display:none;background:#ffe8eb;color:#b30f21;padding:10px;border-radius:10px;font-size:12px;margin-bottom:12px}
+</style>
+</head>
+
+<body>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">MEGAS+</div>
+    <div class="login-sub">A tua plataforma de revenda de Internet</div>
+
+    <div class="login-error" id="loginError"></div>
+
+    <label>Número de telefone</label>
+    <input id="loginPhone" type="tel" placeholder="Ex.: 84 123 4567">
+
+    <label>Palavra-passe</label>
+    <div class="password-wrap">
+      <input id="loginPassword" type="password" placeholder="Digite a sua palavra-passe">
+      <button class="show-pass" onclick="togglePassword()">👁</button>
+    </div>
+
+    <button class="login-btn" onclick="login()">Entrar</button>
+    <button class="login-link" onclick="showRegister()">Criar uma conta</button>
+  </div>
+</div>
+
+<div class="app">
+
+<header>
+  <div class="logo">MEGAS+</div>
+  <div class="sub">Revenda de pacotes de Internet</div>
+
+  <div class="wallet">
+    <span>Saldo da conta</span>
+    <strong id="walletBalance">0 MT</strong>
+    <button onclick="openDeposit()">+ Depositar fundos</button>
+  </div>
+</header>
+
+<main>
+  <h2>Escolha o seu pacote</h2>
+
+  <div class="grid">
+    <div class="card">
+      <h3>5 GB</h3><p>Pacote de Internet</p>
+      <div class="price">110 MT</div>
+      <button class="buy" onclick="openBuy('5 GB','110 MT')">Comprar</button>
+    </div>
+
+    <div class="card">
+      <h3>10 GB</h3><p>Pacote de Internet</p>
+      <div class="price">200 MT</div>
+      <button class="buy" onclick="openBuy('10 GB','200 MT')">Comprar</button>
+    </div>
+
+    <div class="card">
+      <h3>20 GB</h3><p>Pacote de Internet</p>
+      <div class="price">400 MT</div>
+      <button class="buy" onclick="openBuy('20 GB','400 MT')">Comprar</button>
+    </div>
+
+    <div class="card">
+      <h3>30 GB</h3><p>Pacote de Internet</p>
+      <div class="price">600 MT</div>
+      <button class="buy" onclick="openBuy('30 GB','600 MT')">Comprar</button>
+    </div>
+
+    <div class="card">
+      <h3>50 GB</h3><p>Pacote de Internet</p>
+      <div class="price">1.000 MT</div>
+      <button class="buy" onclick="openBuy('50 GB','1.000 MT')">Comprar</button>
+    </div>
+
+    <div class="card">
+      <h3>100 GB</h3><p>Pacote de Internet</p>
+      <div class="price">2.000 MT</div>
+      <button class="buy" onclick="openBuy('100 GB','2.000 MT')">Comprar</button>
+    </div>
+  </div>
+
+  <div class="info">
+    <strong>Como funciona?</strong>
+    <p>Deposite fundos por M-Pesa ou e-Mola. Depois use o saldo disponível para comprar os pacotes.</p>
+  </div>
+
+  <div class="info history">
+    <strong>Últimas transações</strong>
+    <div id="transactions"><p class="empty">Nenhuma transação ainda.</p></div>
+  </div>
+</main>
+
+<nav><small>MEGAS+ • Revenda de Internet</small><button onclick="logout()" style="margin-left:12px;border:0;background:none;color:#d7192e;font-weight:bold">Sair</button></nav>
+
+<div class="modal" id="depositModal">
+  <div class="sheet">
+    <button class="close" onclick="closeDeposit()">×</button>
+    <h2>Depositar fundos</h2>
+
+    <label>Método de pagamento</label>
+    <div class="methods">
+      <button class="method active" id="mpesaBtn" onclick="selectMethod('M-Pesa')">M-Pesa</button>
+      <button class="method" id="emolaBtn" onclick="selectMethod('e-Mola')">e-Mola</button>
+    </div>
+
+    <label>Número usado no pagamento</label>
+    <input id="depositPhone" type="tel" placeholder="Ex.: 84 123 4567">
+
+    <label>Valor do depósito (MT)</label>
+    <input id="depositAmount" type="number" min="1" placeholder="Ex.: 500">
+
+    <label>Referência / ID da transação</label>
+    <input id="depositReference" type="text" placeholder="Opcional">
+
+    <button class="confirm" onclick="confirmDeposit()">Confirmar depósito</button>
+
+    <p class="note">Nesta versão, o depósito é simulado. Para receber dinheiro real e creditar automaticamente a conta, será necessária a integração oficial com M-Pesa/e-Mola e confirmação do pagamento.</p>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <button class="close" onclick="closeBuy()">×</button>
+    <h2>Confirmar compra</h2>
+
+    <div class="summary">
+      Pacote: <strong id="selectedPackage"></strong><br>
+      Preço: <strong id="selectedPrice"></strong>
+    </div>
+
+    <label>Número do cliente</label>
+    <input id="phone" type="tel" placeholder="Ex.: 84 123 4567">
+
+    <button class="confirm" onclick="confirmBuy()">Pagar com saldo</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let selectedPackage="", selectedPrice="";
+let paymentMethod="M-Pesa";
+let balance=Number(localStorage.getItem("megasBalance")||0);
+let transactions=JSON.parse(localStorage.getItem("megasTransactions")||"[]");
+
+function formatMoney(value){
+  return Number(value).toLocaleString("pt-MZ",{minimumFractionDigits:0})+" MT";
+}
+
+
+function isLoggedIn(){
+  return localStorage.getItem("megasLoggedIn")==="true";
+}
+
+function login(){
+  const phone=document.getElementById("loginPhone").value.trim();
+  const password=document.getElementById("loginPassword").value;
+
+  const users=JSON.parse(localStorage.getItem("megasUsers")||"[]");
+  const user=users.find(u=>u.phone===phone && u.password===password);
+
+  if(!user){
+    showLoginError("Número ou palavra-passe incorretos.");
+    return;
+  }
+
+  localStorage.setItem("megasLoggedIn","true");
+  localStorage.setItem("megasUserPhone",phone);
+  localStorage.setItem("megasBalance",String(user.balance||0));
+  document.getElementById("loginScreen").style.display="none";
+  updateBalance();
+  renderTransactions();
+}
+
+function logout(){
+  localStorage.removeItem("megasLoggedIn");
+  document.getElementById("loginScreen").style.display="flex";
+  document.getElementById("loginPassword").value="";
+}
+
+function togglePassword(){
+  const input=document.getElementById("loginPassword");
+  input.type=input.type==="password"?"text":"password";
+}
+
+function showLoginError(message){
+  const error=document.getElementById("loginError");
+  error.textContent=message;
+  error.style.display="block";
+}
+
+function showRegister(){
+  const card=document.querySelector(".login-card");
+  card.innerHTML=`
+    <div class="login-logo">MEGAS+</div>
+    <div class="login-sub">Crie a sua conta de revendedor</div>
+
+    <div class="login-error" id="loginError"></div>
+
+    <label>Nome completo</label>
+    <input id="registerName" type="text" placeholder="Ex.: João Manuel">
+
+    <label>Número de telefone</label>
+    <input id="registerPhone" type="tel" placeholder="Ex.: 84 123 4567">
+
+    <label>Palavra-passe</label>
+    <div class="password-wrap">
+      <input id="registerPassword" type="password" placeholder="Mínimo 4 caracteres">
+      <button class="show-pass" onclick="toggleRegisterPassword()">👁</button>
+    </div>
+
+    <label>Confirmar palavra-passe</label>
+    <input id="registerConfirm" type="password" placeholder="Repita a palavra-passe">
+
+    <button class="login-btn" onclick="registerUser()">Criar conta</button>
+    <button class="login-link" onclick="showLogin()">Já tenho uma conta</button>
+  `;
+}
+
+function showLogin(){
+  const card=document.querySelector(".login-card");
+  card.innerHTML=`
+    <div class="login-logo">MEGAS+</div>
+    <div class="login-sub">A tua plataforma de revenda de Internet</div>
+
+    <div class="login-error" id="loginError"></div>
+
+    <label>Número de telefone</label>
+    <input id="loginPhone" type="tel" placeholder="Ex.: 84 123 4567">
+
+    <label>Palavra-passe</label>
+    <div class="password-wrap">
+      <input id="loginPassword" type="password" placeholder="Digite a sua palavra-passe">
+      <button class="show-pass" onclick="togglePassword()">👁</button>
+    </div>
+
+    <button class="login-btn" onclick="login()">Entrar</button>
+    <button class="login-link" onclick="showRegister()">Criar uma conta</button>
+  `;
+}
+
+function registerUser(){
+  const name=document.getElementById("registerName").value.trim();
+  const phone=document.getElementById("registerPhone").value.trim();
+  const password=document.getElementById("registerPassword").value;
+  const confirm=document.getElementById("registerConfirm").value;
+
+  if(name.length<2){
+    showLoginError("Digite o seu nome.");
+    return;
+  }
+  if(phone.length<9){
+    showLoginError("Digite um número de telefone válido.");
+    return;
+  }
+  if(password.length<4){
+    showLoginError("A palavra-passe deve ter pelo menos 4 caracteres.");
+    return;
+  }
+  if(password!==confirm){
+    showLoginError("As palavras-passe não coincidem.");
+    return;
+  }
+
+  const users=JSON.parse(localStorage.getItem("megasUsers")||"[]");
+  if(users.some(u=>u.phone===phone)){
+    showLoginError("Este número já possui uma conta.");
+    return;
+  }
+
+  users.push({name,phone,password,balance:0});
+  localStorage.setItem("megasUsers",JSON.stringify(users));
+  localStorage.setItem("megasLoggedIn","true");
+  localStorage.setItem("megasUserPhone",phone);
+  localStorage.setItem("megasBalance","0");
+  localStorage.setItem("megasTransactions","[]");
+
+  document.getElementById("loginScreen").style.display="none";
+  updateBalance();
+  renderTransactions();
+  showToast("Conta criada com sucesso!");
+}
+
+function toggleRegisterPassword(){
+  const input=document.getElementById("registerPassword");
+  input.type=input.type==="password"?"text":"password";
+}
+
+function checkLogin(){
+  if(isLoggedIn()){
+    document.getElementById("loginScreen").style.display="none";
+  }
+}
+
+function updateBalance(){
+  document.getElementById("walletBalance").textContent=formatMoney(balance);
+}
+
+function saveData(){
+  localStorage.setItem("megasBalance",balance);
+  localStorage.setItem("megasTransactions",JSON.stringify(transactions));
+
+  const phone=localStorage.getItem("megasUserPhone");
+  const users=JSON.parse(localStorage.getItem("megasUsers")||"[]");
+  const index=users.findIndex(u=>u.phone===phone);
+  if(index>=0){
+    users[index].balance=balance;
+    localStorage.setItem("megasUsers",JSON.stringify(users));
+  }
+}
+
+function renderTransactions(){
+  const box=document.getElementById("transactions");
+  if(!transactions.length){
+    box.innerHTML='<p class="empty">Nenhuma transação ainda.</p>';
+    return;
+  }
+  box.innerHTML=transactions.slice(0,8).map(t=>`
+    <div class="history-row">
+      <span>${t.type}<br><small>${t.method||""} ${t.date}</small></span>
+      <strong class="${t.amount>0?'credit':'debit'}">${t.amount>0?'+':'-'}${formatMoney(Math.abs(t.amount))}</strong>
+    </div>
+  `).join("");
+}
+
+function openDeposit(){
+  document.getElementById("depositModal").classList.add("show");
+}
+
+function closeDeposit(){
+  document.getElementById("depositModal").classList.remove("show");
+}
+
+function selectMethod(method){
+  paymentMethod=method;
+  document.getElementById("mpesaBtn").classList.toggle("active",method==="M-Pesa");
+  document.getElementById("emolaBtn").classList.toggle("active",method==="e-Mola");
+}
+
+function confirmDeposit(){
+  const phone=document.getElementById("depositPhone").value.trim();
+  const amount=Number(document.getElementById("depositAmount").value);
+  const reference=document.getElementById("depositReference").value.trim();
+
+  if(phone.length<9){
+    showToast("Digite um número válido.");
+    return;
+  }
+  if(!amount || amount<=0){
+    showToast("Digite um valor válido.");
+    return;
+  }
+
+  // Simulação: em produção, este ponto deve aguardar a confirmação da API de pagamento.
+  balance += amount;
+
+  transactions.unshift({
+    type:"Depósito",
+    method:paymentMethod,
+    amount:amount,
+    date:new Date().toLocaleString("pt-MZ"),
+    reference:reference
+  });
+
+  saveData();
+  updateBalance();
+  renderTransactions();
+  closeDeposit();
+
+  document.getElementById("depositPhone").value="";
+  document.getElementById("depositAmount").value="";
+  document.getElementById("depositReference").value="";
+
+  showToast("Depósito de "+formatMoney(amount)+" adicionado ao saldo.");
+}
+
+function openBuy(pkg,price){
+  selectedPackage=pkg;
+  selectedPrice=price;
+  document.getElementById("selectedPackage").textContent=pkg;
+  document.getElementById("selectedPrice").textContent=price;
+  document.getElementById("phone").value="";
+  document.getElementById("modal").classList.add("show");
+}
+
+function closeBuy(){
+  document.getElementById("modal").classList.remove("show");
+}
+
+function confirmBuy(){
+  const phone=document.getElementById("phone").value.trim();
+  const numericPrice=Number(selectedPrice.replace(/\./g,"").replace(" MT",""));
+
+  if(phone.length<9){
+    showToast("Digite um número válido.");
+    return;
+  }
+
+  if(balance < numericPrice){
+    closeBuy();
+    showToast("Saldo insuficiente. Faça um depósito primeiro.");
+    return;
+  }
+
+  balance -= numericPrice;
+
+  transactions.unshift({
+    type:"Compra "+selectedPackage,
+    method:"Saldo",
+    amount:-numericPrice,
+    date:new Date().toLocaleString("pt-MZ")
+  });
+
+  saveData();
+  updateBalance();
+  renderTransactions();
+  closeBuy();
+
+  showToast("Compra de "+selectedPackage+" realizada.");
+}
+
+function showToast(message){
+  const toast=document.getElementById("toast");
+  toast.textContent=message;
+  toast.classList.add("show");
+  setTimeout(()=>toast.classList.remove("show"),3000);
+}
+
+checkLogin();
+updateBalance();
+renderTransactions();
+</script>
+</body>
+</html>
